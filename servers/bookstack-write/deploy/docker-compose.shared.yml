@@ -1,0 +1,6 @@
+# Mismo VPS que el servidor de lectura: se une a la red de su Caddy.
+#   docker compose -f docker-compose.yml -f docker-compose.shared.yml up -d --build
+networks:
+  internal:
+    external: true
+    name: deploy_internal
