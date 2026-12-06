@@ -12,7 +12,7 @@ services:
     environment:
       MCP_TRANSPORT: http
       PORT: "3000"
-    # Sin "ports" ni Caddy propio: lo publica el Caddy del servidor de lectura en /mcp-write.
+    # Sin "ports" ni Caddy propio: lo publica el Caddy del servidor de lectura en /knowledge-write.
     networks: [internal]
 
 networks:
