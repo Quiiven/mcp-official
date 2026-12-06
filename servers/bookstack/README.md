@@ -89,7 +89,7 @@ Comprueba:
 
 ### 7. Conectar desde Claude Code
 
-    claude mcp add --transport http postgres https://mcp.tudominio.com/mcp \
+    claude mcp add --transport http postgres https://mcp.tudominio.com/knowledge-read \
       --header "Authorization: Bearer TU_TOKEN"
 
 Para compartirlo en un proyecto sin subir el token, en `.mcp.json`:
@@ -98,7 +98,7 @@ Para compartirlo en un proyecto sin subir el token, en `.mcp.json`:
       "mcpServers": {
         "postgres": {
           "type": "http",
-          "url": "https://mcp.tudominio.com/mcp",
+          "url": "https://mcp.tudominio.com/knowledge-read",
           "headers": { "Authorization": "Bearer ${POSTGRES_MCP_TOKEN}" }
         }
       }
