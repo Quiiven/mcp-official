@@ -41,40 +41,26 @@ y `UPDATE` sobre las tres tablas. El script no se versiona; pídelo al equipo de
 
 ## Despliegue en un VPS
 
-DNS, firewall, Docker y acceso a Postgres: igual que en el
-[servidor de lectura](../bookstack/README.md#despliegue-remoto-en-un-vps-docker--caddy), con otro
-subdominio (`mcp-write.tudominio.com`) y el rol `mcp_bookstack_write`.
+Corre en el mismo VPS y dominio que el [servidor de lectura](../bookstack), que debe estar levantado:
+su Caddy publica este servidor en `/mcp-write`.
 
     cd mcp-official/servers/bookstack-write/deploy
     cp .env.example .env
     openssl rand -hex 32          # tokens distintos a los del servidor de lectura
-    nano .env                     # MCP_DOMAIN, DATABASE_URL y MCP_AUTH_TOKENS
+    nano .env                     # DATABASE_URL y MCP_AUTH_TOKENS
+    docker compose up -d --build
 
-**En un VPS propio:**
+Si Postgres corre en el mismo VPS fuera de Docker, aplica lo indicado en el README del servidor de
+lectura (`extra_hosts` y `pg_hba.conf`) también para este servicio y el rol `mcp_bookstack_write`.
 
-    docker compose --profile caddy up -d --build
+La primera vez, recarga el Caddy del servidor de lectura para que tome la ruta nueva:
 
-**En el mismo VPS que el servidor de lectura** se reutiliza su Caddy:
+    cd ../../bookstack/deploy && docker compose restart caddy
 
-    docker compose -f docker-compose.yml -f docker-compose.shared.yml up -d --build
+Comprueba y conecta Claude Code:
 
-Agrega este bloque al final de `servers/bookstack/deploy/Caddyfile` en el VPS:
-
-    mcp-write.tudominio.com {
-        @mcp path /mcp /health
-        handle @mcp {
-            reverse_proxy mcp-bookstack-write:3000
-        }
-        handle {
-            respond "Not found" 404
-        }
-    }
-
-y reinicia Caddy desde `servers/bookstack/deploy`: `docker compose restart caddy`.
-
-Comprueba con `curl https://mcp-write.tudominio.com/health` y conecta Claude Code:
-
-    claude mcp add --transport http bookstack-write https://mcp-write.tudominio.com/mcp \
+    curl https://mcp.tudominio.com/mcp-write/health
+    claude mcp add --transport http bookstack-write https://mcp.tudominio.com/mcp-write \
       --header "Authorization: Bearer TU_TOKEN"
 
 ## Modo local (stdio)

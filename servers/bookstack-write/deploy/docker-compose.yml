@@ -1,5 +1,5 @@
 # Nombre propio: sin él, Compose usaría "deploy" (el nombre de la carpeta), igual que el servidor
-# de lectura, y reemplazaría sus contenedores.
+# de lectura, y los trataría como un mismo proyecto.
 name: mcp-bookstack-write
 
 services:
@@ -12,30 +12,11 @@ services:
     environment:
       MCP_TRANSPORT: http
       PORT: "3000"
-    # Sin "ports": el MCP no queda expuesto directamente; solo Caddy lo alcanza por la red interna.
-    networks: [internal]
-
-  # Solo con --profile caddy. Si el servidor de lectura ya corre en este VPS, se usa su Caddy
-  # (los puertos 80 y 443 están ocupados): ver docker-compose.shared.yml y el README.
-  caddy:
-    profiles: [caddy]
-    image: caddy:2-alpine
-    restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
-    environment:
-      MCP_DOMAIN: ${MCP_DOMAIN}
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data
-      - caddy_config:/config
-    depends_on: [mcp-bookstack-write]
+    # Sin "ports" ni Caddy propio: lo publica el Caddy del servidor de lectura en /mcp-write.
     networks: [internal]
 
 networks:
+  # Red del servidor de lectura (servers/bookstack/deploy), que debe estar levantado.
   internal:
-
-volumes:
-  caddy_data:
-  caddy_config:
+    external: true
+    name: deploy_internal
