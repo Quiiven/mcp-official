@@ -1,0 +1,24 @@
+{
+  "name": "mcp-official",
+  "private": true,
+  "description": "Servidores MCP de Quiiven (monorepo con npm workspaces)",
+  "type": "module",
+  "workspaces": [
+    "servers/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "bundle": "npm run bundle --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}

@@ -1,0 +1,10 @@
+# El contexto de build de Docker es la raíz del repositorio (lockfile compartido).
+**/node_modules
+**/dist
+**/bundle
+**/.env
+**/.env.*
+!**/.env.example
+**/deploy
+.git
+*.zip

@@ -1,0 +1,24 @@
+# Caddy obtiene y renueva el certificado HTTPS de Let's Encrypt automáticamente.
+{$MCP_DOMAIN} {
+	encode gzip
+
+	# Solo se publican /mcp y /health; cualquier otra ruta responde 404.
+	@mcp path /mcp /health
+	handle @mcp {
+		reverse_proxy mcp-bookstack:3000
+	}
+	handle {
+		respond "Not found" 404
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		-Server
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

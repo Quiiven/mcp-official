@@ -1,0 +1,30 @@
+{
+  "name": "@quiiven/mcp-bookstack",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Servidor MCP de solo lectura para buscar contenido de BookStack en PostgreSQL",
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "mcp-bookstack": "dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "dev": "tsx src/index.ts",
+    "inspect": "npx @modelcontextprotocol/inspector node dist/index.js",
+    "bundle": "esbuild src/index.ts --bundle --platform=node --format=esm --target=node20 --outfile=bundle/mcp-bookstack.mjs --banner:js=\"import { createRequire } from \\\"module\\\"; const require = createRequire(import.meta.url);\""
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.23.1"
+  }
+}

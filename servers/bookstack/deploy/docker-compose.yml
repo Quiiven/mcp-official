@@ -1,0 +1,34 @@
+services:
+  mcp-bookstack:
+    build:
+      context: ../../..
+      dockerfile: servers/bookstack/Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      MCP_TRANSPORT: http
+      PORT: "3000"
+    # Sin "ports": el MCP no queda expuesto directamente; solo Caddy lo alcanza por la red interna.
+    networks: [internal]
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      MCP_DOMAIN: ${MCP_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [mcp-bookstack]
+    networks: [internal]
+
+networks:
+  internal:
+
+volumes:
+  caddy_data:
+  caddy_config:
