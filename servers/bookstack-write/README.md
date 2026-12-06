@@ -42,7 +42,7 @@ y `UPDATE` sobre las tres tablas. El script no se versiona; pídelo al equipo de
 ## Despliegue en un VPS
 
 Corre en el mismo VPS y dominio que el [servidor de lectura](../bookstack), que debe estar levantado:
-su Caddy publica este servidor en `/mcp-write`.
+su Caddy publica este servidor en `/knowledge-write`.
 
     cd mcp-official/servers/bookstack-write/deploy
     cp .env.example .env
@@ -59,8 +59,8 @@ La primera vez, recarga el Caddy del servidor de lectura para que tome la ruta n
 
 Comprueba y conecta Claude Code:
 
-    curl https://mcp.tudominio.com/mcp-write/health
-    claude mcp add --transport http bookstack-write https://mcp.tudominio.com/mcp-write \
+    curl https://mcp.tudominio.com/knowledge-write/health
+    claude mcp add --transport http bookstack-write https://mcp.tudominio.com/knowledge-write \
       --header "Authorization: Bearer TU_TOKEN"
 
 ## Modo local (stdio)

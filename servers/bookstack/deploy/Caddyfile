@@ -3,17 +3,21 @@
 	encode gzip
 
 	# Solo se publican estas rutas; cualquier otra responde 404.
-	#   /mcp, /health                   servidor de lectura
-	#   /mcp-write, /mcp-write/health   servidor de escritura (servers/bookstack-write)
-	@mcp path /mcp /health
-	handle @mcp {
+	#   /knowledge-read, /health                    servidor de lectura
+	#   /knowledge-write, /knowledge-write/health   servidor de escritura (servers/bookstack-write)
+	# Dentro de cada contenedor la ruta sigue siendo /mcp.
+	handle /knowledge-read {
+		rewrite * /mcp
 		reverse_proxy mcp-bookstack:3000
 	}
-	handle /mcp-write {
+	handle /health {
+		reverse_proxy mcp-bookstack:3000
+	}
+	handle /knowledge-write {
 		rewrite * /mcp
 		reverse_proxy mcp-bookstack-write:3000
 	}
-	handle /mcp-write/health {
+	handle /knowledge-write/health {
 		rewrite * /health
 		reverse_proxy mcp-bookstack-write:3000
 	}
