@@ -2,10 +2,20 @@
 {$MCP_DOMAIN} {
 	encode gzip
 
-	# Solo se publican /mcp y /health; cualquier otra ruta responde 404.
+	# Solo se publican estas rutas; cualquier otra responde 404.
+	#   /mcp, /health                   servidor de lectura
+	#   /mcp-write, /mcp-write/health   servidor de escritura (servers/bookstack-write)
 	@mcp path /mcp /health
 	handle @mcp {
 		reverse_proxy mcp-bookstack:3000
+	}
+	handle /mcp-write {
+		rewrite * /mcp
+		reverse_proxy mcp-bookstack-write:3000
+	}
+	handle /mcp-write/health {
+		rewrite * /health
+		reverse_proxy mcp-bookstack-write:3000
 	}
 	handle {
 		respond "Not found" 404

@@ -8,6 +8,7 @@ cada servidor es un paquete independiente con su propio código, Dockerfile y de
 | Servidor | Paquete | Descripción |
 |---|---|---|
 | [bookstack](servers/bookstack) | `@quiiven/mcp-bookstack` | Búsqueda de solo lectura en el contenido de BookStack guardado en PostgreSQL (stdio y http). |
+| [bookstack-write](servers/bookstack-write) | `@quiiven/mcp-bookstack-write` | Creación y edición de libros, capítulos y páginas de BookStack en PostgreSQL (stdio y http). |
 
 ## Estructura
 
@@ -17,11 +18,12 @@ mcp-official/
 ├── package-lock.json     lockfile único para todo el repositorio
 ├── tsconfig.base.json    opciones de TypeScript compartidas
 ├── servers/              un directorio por servidor MCP
-│   └── bookstack/
-│       ├── src/          código fuente
-│       ├── deploy/       docker-compose y Caddy para el VPS
-│       ├── Dockerfile
-│       └── README.md
+│   ├── bookstack/        lectura
+│   │   ├── src/          código fuente
+│   │   ├── deploy/       docker-compose y Caddy para el VPS
+│   │   ├── Dockerfile
+│   │   └── README.md
+│   └── bookstack-write/  escritura (misma estructura)
 └── packages/             (futuro) librerías compartidas entre servidores
 ```
 

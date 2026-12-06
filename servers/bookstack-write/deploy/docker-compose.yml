@@ -1,0 +1,22 @@
+# Nombre propio: sin él, Compose usaría "deploy" (el nombre de la carpeta), igual que el servidor
+# de lectura, y los trataría como un mismo proyecto.
+name: mcp-bookstack-write
+
+services:
+  mcp-bookstack-write:
+    build:
+      context: ../../..
+      dockerfile: servers/bookstack-write/Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      MCP_TRANSPORT: http
+      PORT: "3000"
+    # Sin "ports" ni Caddy propio: lo publica el Caddy del servidor de lectura en /mcp-write.
+    networks: [internal]
+
+networks:
+  # Red del servidor de lectura (servers/bookstack/deploy), que debe estar levantado.
+  internal:
+    external: true
+    name: deploy_internal
