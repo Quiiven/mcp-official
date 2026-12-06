@@ -25,7 +25,7 @@ Protección (en capas):
 2. No se expone la estructura de la base: no hay herramientas de tablas o columnas, las
    respuestas usan nombres de campo propios y los errores de la base no se devuelven
    al cliente (solo se registran en el log del servidor).
-3. Rol de base de datos con `SELECT` únicamente sobre las tres tablas (`sql/create-readonly-role.sql`).
+3. Rol de base de datos con `SELECT` únicamente sobre las tres tablas.
 4. Cada consulta corre en una transacción `READ ONLY` que siempre se revierte, con timeout.
 
 Variable opcional `BOOKSTACK_URL` (por ejemplo `https://docs.tudominio.com`): si se define,
@@ -56,11 +56,9 @@ No abras el 3000: el MCP solo es accesible a través de Caddy.
 
 ### 4. Rol de solo lectura en tu base
 
-Edita `sql/create-readonly-role.sql` (contraseña y nombre de la base) y ejecútalo como superusuario.
-Si el rol `mcp_readonly` ya existía, ejecuta también la sección final del script para quitarle
-el acceso a las demás tablas:
-
-    psql -U postgres -d mi_base -f servers/bookstack/sql/create-readonly-role.sql
+Crea, como superusuario, un rol `mcp_readonly` con permiso de conexión y `SELECT` únicamente
+sobre las tres tablas que usa el servidor, sin acceso a ninguna otra. El script para hacerlo no
+se versiona en este repositorio; pídelo al equipo de Tecnología.
 
 ### 5. Configurar
 

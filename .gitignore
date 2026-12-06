@@ -158,3 +158,6 @@ vite.config.ts.timestamp-*
 
 # Bundles generados por esbuild (npm run bundle)
 bundle/
+
+# Scripts SQL con la estructura de la base de datos: no se versionan
+*.sql

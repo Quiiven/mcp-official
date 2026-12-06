@@ -19,7 +19,6 @@ mcp-official/
 ├── servers/              un directorio por servidor MCP
 │   └── bookstack/
 │       ├── src/          código fuente
-│       ├── sql/          scripts de base de datos
 │       ├── deploy/       docker-compose y Caddy para el VPS
 │       ├── Dockerfile
 │       └── README.md
