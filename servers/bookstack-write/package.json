@@ -1,0 +1,32 @@
+{
+  "name": "@quiiven/mcp-bookstack-write",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Servidor MCP de escritura para crear y editar contenido de BookStack en PostgreSQL",
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "mcp-bookstack-write": "dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "dev": "tsx src/index.ts",
+    "inspect": "npx @modelcontextprotocol/inspector node dist/index.js",
+    "bundle": "esbuild src/index.ts --bundle --platform=node --format=esm --target=node20 --outfile=bundle/mcp-bookstack-write.mjs --banner:js=\"import { createRequire } from \\\"module\\\"; const require = createRequire(import.meta.url);\""
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "pg": "^8.23.1",
+    "sanitize-html": "^2.18.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.23.1",
+    "@types/sanitize-html": "^2.16.2"
+  }
+}
