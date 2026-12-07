@@ -56,7 +56,7 @@ function definedFields(fields: Record<string, unknown>) {
 // Libros
 // ---------------------------------------------------------------------------
 
-export async function createBook(input: { name: string; description?: string }) {
+export async function createBook(input: { name: string; description?: string; assignedTo?: string }) {
   const result = await transaction(async (query) => {
     await repo.lockForInsert(query, "book");
     const slug = uniqueSlug(slugify(input.name), await repo.findSlugs(query, "book"));
@@ -65,6 +65,7 @@ export async function createBook(input: { name: string; description?: string }) 
       slug,
       description: input.description ?? "",
       is_private: false,
+      assigned_to: input.assignedTo || null,
       chapter_count: 0,
       page_count: 0,
     });
@@ -75,8 +76,12 @@ export async function createBook(input: { name: string; description?: string }) 
 }
 
 /** El slug no cambia al renombrar, para no romper los enlaces existentes (igual en capítulos y páginas). */
-export async function updateBook(input: { bookId: number; name?: string; description?: string }) {
-  const changes = definedFields({ name: input.name, description: input.description });
+export async function updateBook(input: { bookId: number; name?: string; description?: string; assignedTo?: string }) {
+  const changes = definedFields({
+    name: input.name,
+    description: input.description,
+    assigned_to: input.assignedTo === undefined ? undefined : input.assignedTo || null, // "" quita la asignación
+  });
   const result = await transaction(async (query) => {
     const book = await requireBook(query, input.bookId);
     await repo.update(query, "book", input.bookId, changes);
@@ -141,7 +146,7 @@ export async function createPage(input: NewPage) {
     await repo.lockForInsert(query, "page");
     const bookId = input.bookId ?? Number((await requireChapter(query, input.chapterId!)).book_id);
     const book = await requireBook(query, bookId);
-    const chapterId = input.chapterId ?? 0; // BookStack guarda 0 en las páginas sin capítulo.
+    const chapterId = input.chapterId ?? null; // NULL = sin capítulo; un 0 viola la llave foránea.
     const slug = uniqueSlug(slugify(input.name), await repo.findSlugs(query, "page", bookId));
     const id = await repo.insert(query, "page", {
       book_id: bookId,
@@ -151,14 +156,14 @@ export async function createPage(input: NewPage) {
       description: input.description ?? "",
       html,
       is_draft: false,
-      sort: await repo.nextSort(query, "page", bookId, chapterId),
+      sort: await repo.nextSort(query, "page", bookId, chapterId ?? 0),
     });
     await repo.incrementCount(query, bookId, "page_count");
     return {
       page_id: id,
       name: input.name,
       book_id: bookId,
-      chapter_id: input.chapterId ?? null,
+      chapter_id: chapterId,
       url: url(book.slug, "page", slug),
     };
   });

@@ -44,6 +44,7 @@ const text = (max: number) =>
 
 const idSchema = z.number().int().positive();
 const nameSchema = text(255).trim().min(1);
+const assignedToSchema = text(255).trim();
 const descriptionSchema = text(1000).trim();
 const htmlSchema = text(500_000)
   .min(1)
@@ -66,25 +67,28 @@ export function buildMcpServer(): McpServer {
       inputSchema: {
         name: nameSchema.describe("Nombre del libro"),
         description: descriptionSchema.optional().describe("Descripción en texto plano"),
+        assigned_to: assignedToSchema.optional().describe("Usuario asignado al libro"),
       },
       annotations: CREATES,
     },
-    (input) => respond(() => createBook(input)),
+    ({ assigned_to, ...input }) => respond(() => createBook({ ...input, assignedTo: assigned_to })),
   );
 
   server.registerTool(
     "update_book",
     {
       title: "Editar libro",
-      description: "Cambia el nombre o la descripción de un libro. Lo que no se indica queda igual.",
+      description: "Cambia el nombre, la descripción o el usuario asignado de un libro. Lo que no se indica queda igual.",
       inputSchema: {
         book_id: idSchema.describe("ID del libro"),
         name: nameSchema.optional().describe("Nombre nuevo"),
         description: descriptionSchema.optional().describe("Descripción nueva en texto plano"),
+        assigned_to: assignedToSchema.optional().describe("Usuario asignado; vacío quita la asignación"),
       },
       annotations: OVERWRITES,
     },
-    ({ book_id, ...input }) => respond(() => updateBook({ bookId: book_id, ...input })),
+    ({ book_id, assigned_to, ...input }) =>
+      respond(() => updateBook({ bookId: book_id, assignedTo: assigned_to, ...input })),
   );
 
   server.registerTool(
