@@ -9,7 +9,7 @@ Funciona en los mismos dos modos, **stdio** (local) y **http** (remoto), y solo 
 
 | Herramienta | Qué hace |
 |---|---|
-| `create_book` / `update_book` | Crea un libro / cambia su nombre o descripción |
+| `create_book` / `update_book` | Crea un libro / cambia su nombre, descripción o usuario asignado |
 | `create_chapter` / `update_chapter` | Crea un capítulo / cambia su nombre o descripción |
 | `create_page` / `update_page` | Crea una página / cambia su título, descripción o contenido |
 | `append_to_page` | Agrega contenido al final de una página |
