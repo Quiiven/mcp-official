@@ -10,6 +10,8 @@ cada servidor es un paquete independiente con su propio código, Dockerfile y de
 | [bookstack](servers/bookstack) | `@quiiven/mcp-bookstack` | Búsqueda de solo lectura en el contenido de BookStack guardado en PostgreSQL (stdio y http). |
 | [bookstack-write](servers/bookstack-write) | `@quiiven/mcp-bookstack-write` | Creación y edición de libros, capítulos y páginas de BookStack en PostgreSQL (stdio y http). |
 | [github-publish](servers/github-publish) | `@quiiven/mcp-github-publish` | Cambios en repositorios de GitHub con Gitflow: rama de trabajo y pull request hacia `test` (stdio y http). |
+| [plugins-read](servers/plugins-read) | `@quiiven/mcp-plugins-read` | Búsqueda y lectura de skills del repositorio de plugins (stdio y http). |
+| [plugins-publish](servers/plugins-publish) | `@quiiven/mcp-plugins-publish` | Publicación de skills en el repositorio de plugins, con pull request hacia `draft` (stdio y http). |
 
 ## Estructura
 
@@ -25,7 +27,9 @@ mcp-official/
 │   │   ├── Dockerfile
 │   │   └── README.md
 │   ├── bookstack-write/  escritura (misma estructura)
-│   └── github-publish/   pull requests hacia test (misma estructura)
+│   ├── github-publish/   pull requests hacia test (misma estructura)
+│   ├── plugins-read/     lectura de skills (misma estructura)
+│   └── plugins-publish/  publicación de skills hacia draft (misma estructura)
 └── packages/             (futuro) librerías compartidas entre servidores
 ```
 
