@@ -1,0 +1,27 @@
+{
+  "name": "@quiiven/mcp-github-publish",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Servidor MCP para publicar cambios en GitHub mediante pull requests hacia la rama test",
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "mcp-github-publish": "dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run bundle && tsx --test test/server.test.ts",
+    "dev": "tsx src/index.ts",
+    "inspect": "npx @modelcontextprotocol/inspector node dist/index.js",
+    "bundle": "esbuild src/index.ts --bundle --platform=node --format=esm --target=node20 --outfile=bundle/mcp-github-publish.mjs --banner:js=\"import { createRequire } from \\\"module\\\"; const require = createRequire(import.meta.url);\""
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  }
+}

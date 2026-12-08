@@ -1,0 +1,21 @@
+# Instancia del equipo de IT: mismo código que docker-compose.yml, con tokens y repositorios propios.
+#   docker compose -f docker-compose.it.yml up -d --build
+name: mcp-github-publish-it
+
+services:
+  mcp-github-publish-it:
+    build:
+      context: ../../..
+      dockerfile: servers/github-publish/Dockerfile
+    restart: unless-stopped
+    env_file: .env.it
+    environment:
+      MCP_TRANSPORT: http
+      PORT: "3000"
+    # Lo publica el Caddy del servidor de lectura en /github-publish-it.
+    networks: [internal]
+
+networks:
+  internal:
+    external: true
+    name: deploy_internal
