@@ -30,6 +30,15 @@
 		rewrite * /health
 		reverse_proxy mcp-github-publish:3000
 	}
+	# Instancia del equipo de IT (servers/github-publish, docker-compose.it.yml)
+	handle /github-publish-it {
+		rewrite * /mcp
+		reverse_proxy mcp-github-publish-it:3000
+	}
+	handle /github-publish-it/health {
+		rewrite * /health
+		reverse_proxy mcp-github-publish-it:3000
+	}
 	handle {
 		respond "Not found" 404
 	}

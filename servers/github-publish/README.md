@@ -80,6 +80,22 @@ Comprueba y conecta Claude Code:
 
 `TU_TOKEN_MCP` es uno de `MCP_AUTH_TOKENS`, no el token de GitHub.
 
+### Instancia del equipo de IT
+
+Todo token de `MCP_AUTH_TOKENS` da acceso a todos los repositorios de `GITHUB_REPOS`. Por eso los
+repositorios restringidos van en una segunda instancia, con tokens propios en `.env.it`:
+
+| Instancia | Ruta | Archivos | Repositorios |
+|---|---|---|---|
+| Empresa | `/github-publish` | `docker-compose.yml`, `.env` | Abiertos a la empresa |
+| IT | `/github-publish-it` | `docker-compose.it.yml`, `.env.it` | Solo del equipo de IT |
+
+    cp .env.example .env.it && chmod 600 .env.it
+    nano .env.it                  # otro GITHUB_TOKEN y otros MCP_AUTH_TOKENS, uno por persona
+    docker compose -f docker-compose.it.yml up -d --build
+
+No reutilices tokens entre instancias ni pongas repositorios de IT en el `.env` de la empresa.
+
 ## Desarrollo
 
     npm run typecheck -w @quiiven/mcp-github-publish
