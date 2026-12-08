@@ -6,6 +6,8 @@
 	#   /knowledge-read, /health                    servidor de lectura
 	#   /knowledge-write, /knowledge-write/health   servidor de escritura (servers/bookstack-write)
 	#   /github-publish, /github-publish/health     publicación en GitHub (servers/github-publish)
+	#   /plugins-read, /plugins-read/health         lectura de skills (servers/plugins-read)
+	#   /plugins-publish, /plugins-publish/health   publicación de skills (servers/plugins-publish)
 	# Dentro de cada contenedor la ruta sigue siendo /mcp.
 	handle /knowledge-read {
 		rewrite * /mcp
@@ -38,6 +40,22 @@
 	handle /github-publish-it/health {
 		rewrite * /health
 		reverse_proxy mcp-github-publish-it:3000
+	}
+	handle /plugins-read {
+		rewrite * /mcp
+		reverse_proxy mcp-plugins-read:3000
+	}
+	handle /plugins-read/health {
+		rewrite * /health
+		reverse_proxy mcp-plugins-read:3000
+	}
+	handle /plugins-publish {
+		rewrite * /mcp
+		reverse_proxy mcp-plugins-publish:3000
+	}
+	handle /plugins-publish/health {
+		rewrite * /health
+		reverse_proxy mcp-plugins-publish:3000
 	}
 	handle {
 		respond "Not found" 404
