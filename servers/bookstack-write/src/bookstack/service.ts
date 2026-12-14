@@ -5,10 +5,11 @@
 import { config } from "../config.js";
 import { cleanHtml, hasContent, slugify, uniqueSlug } from "../content.js";
 import { transaction, type Query } from "../db.js";
+import { UserError } from "../errors.js";
+import { verifyImages } from "../storage/images.js";
 import * as repo from "./repository.js";
 
-/** Error causado por la petición del usuario: su mensaje sí se puede mostrar al cliente. */
-export class UserError extends Error {}
+export { UserError };
 
 function url(bookSlug: string | null, kind?: "chapter" | "page", slug?: string | null) {
   if (!config.bookstackUrl || !bookSlug || (kind && !slug)) return undefined;
@@ -39,9 +40,11 @@ async function requirePage(query: Query, id: number) {
   return page;
 }
 
-function requireHtml(raw: string): string {
+/** Limpia el HTML y comprueba que las imágenes del bucket existan. Va fuera de la transacción (llama a S3). */
+async function requireHtml(raw: string): Promise<string> {
   const html = cleanHtml(raw);
   if (!hasContent(html)) throw new UserError("el contenido está vacío o solo tiene HTML no permitido.");
+  await verifyImages(html);
   return html;
 }
 
@@ -140,7 +143,7 @@ export async function createPage(input: NewPage) {
   if ((input.bookId === undefined) === (input.chapterId === undefined)) {
     throw new UserError("indica book_id (página suelta en el libro) o chapter_id (página en un capítulo), solo uno.");
   }
-  const html = requireHtml(input.html);
+  const html = await requireHtml(input.html);
 
   const result = await transaction(async (query) => {
     await repo.lockForInsert(query, "page");
@@ -182,7 +185,7 @@ const pageResult = (page: repo.PageRow, name = page.name) => ({
 type PageChanges = { pageId: number; name?: string; description?: string; html?: string; discardMedia?: boolean };
 
 export async function updatePage(input: PageChanges) {
-  const html = input.html === undefined ? undefined : requireHtml(input.html);
+  const html = input.html === undefined ? undefined : await requireHtml(input.html);
   const changes = definedFields({ name: input.name, description: input.description, html });
   const result = await transaction(async (query) => {
     const page = await requirePage(query, input.pageId);
@@ -201,7 +204,7 @@ export async function updatePage(input: PageChanges) {
 }
 
 export async function appendToPage(input: { pageId: number; html: string }) {
-  const html = requireHtml(input.html);
+  const html = await requireHtml(input.html);
   const result = await transaction(async (query) => {
     const page = await requirePage(query, input.pageId);
     await repo.update(query, "page", input.pageId, {}, `\n${html}`);
