@@ -1,6 +1,6 @@
 {
   "name": "@quiiven/mcp-bookstack",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "Servidor MCP de solo lectura para buscar contenido de BookStack en PostgreSQL",
   "type": "module",

@@ -184,11 +184,17 @@ export function buildMcpServer(): McpServer {
   return server;
 }
 
-/** Solo se registran si hay bucket configurado (KNOWLEDGE_IMAGES_BUCKET). */
+/** Solo se registran si hay bucket configurado (variables R2_*). */
 function registerImageTools(server: McpServer) {
   const maxMb = Math.round(config.images.maxBytes / 1024 / 1024);
   const filenameSchema = text(255).trim().min(1).describe("Nombre del archivo, p. ej. diagrama-flujo.png");
-  const altSchema = text(500).trim().optional().describe("Texto alternativo: qué muestra la imagen");
+  // Permiten encontrar la imagen después con search_images del servidor de lectura.
+  const metadataSchema = {
+    alt: text(500).trim().optional().describe("Texto alternativo: qué muestra la imagen"),
+    title: text(200).trim().optional().describe("Título de la imagen (por defecto, alt o el nombre del archivo)"),
+    description: text(2000).trim().optional().describe("Descripción de la imagen, para encontrarla al buscar"),
+    tags: z.array(text(50).trim().min(1)).max(20).optional().describe("Etiquetas para clasificar la imagen"),
+  };
 
   server.registerTool(
     "upload_image",
@@ -206,11 +212,11 @@ function registerImageTools(server: McpServer) {
           .min(1)
           .max(Math.ceil(config.images.maxBytes * 1.37) + 100)
           .describe("Contenido de la imagen en base64 (se acepta también una data URL)"),
-        alt: altSchema,
+        ...metadataSchema,
       },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     },
-    ({ filename, data_base64, alt }) => respond(() => uploadImage({ filename, dataBase64: data_base64, alt })),
+    ({ data_base64, ...input }) => respond(() => uploadImage({ ...input, dataBase64: data_base64 })),
   );
 
   server.registerTool(
@@ -234,11 +240,10 @@ function registerImageTools(server: McpServer) {
           .positive()
           .max(config.images.maxBytes)
           .describe(`Tamaño exacto del archivo en bytes (máximo ${maxMb} MB)`),
-        alt: altSchema,
+        ...metadataSchema,
       },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     },
-    ({ filename, content_type, size, alt }) =>
-      respond(() => presignImageUpload({ filename, contentType: content_type, size, alt })),
+    ({ content_type, ...input }) => respond(() => presignImageUpload({ ...input, contentType: content_type })),
   );
 }

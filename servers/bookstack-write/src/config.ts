@@ -17,21 +17,34 @@ const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) fail("Falta la variable de entorno DATABASE_URL");
 
 /**
- * Imágenes en S3 (opcional). Sin bucket, las herramientas de imágenes no se registran.
- * El servidor corre fuera de AWS (sin rol IAM), así que las credenciales son obligatorias en el .env:
- * AWS_ACCESS_KEY_ID y AWS_SECRET_ACCESS_KEY de un usuario IAM limitado al prefijo de Knowledge.
- * La URL pública es la base desde la que se leen las imágenes: el dominio de CloudFront o el del
- * bucket si el prefijo es de lectura pública.
+ * Imágenes en Cloudflare R2 (opcional), en el mismo bucket público que usa Quiiven_backend. Sin ninguna
+ * variable R2_* las herramientas de imágenes no se registran; si se define una, son obligatorias todas.
  */
-const imagesBucket = (process.env.KNOWLEDGE_IMAGES_BUCKET ?? "").trim();
-const awsAccessKeyId = (process.env.AWS_ACCESS_KEY_ID ?? "").trim();
-const awsSecretAccessKey = (process.env.AWS_SECRET_ACCESS_KEY ?? "").trim();
-if (imagesBucket && (!awsAccessKeyId || !awsSecretAccessKey)) {
-  fail("Faltan AWS_ACCESS_KEY_ID y AWS_SECRET_ACCESS_KEY: son obligatorias cuando hay KNOWLEDGE_IMAGES_BUCKET");
-}
-const imagesPublicUrl = (process.env.KNOWLEDGE_IMAGES_PUBLIC_URL ?? "").trim().replace(/\/+$/, "");
-if (imagesBucket && !/^https:\/\/[^/?#]+(\/[^?#]*)?$/.test(imagesPublicUrl)) {
-  fail("KNOWLEDGE_IMAGES_PUBLIC_URL debe ser una URL https (p. ej. https://dxxxx.cloudfront.net) cuando hay KNOWLEDGE_IMAGES_BUCKET");
+const R2_VARS = [
+  "R2_ACCOUNT_ID",
+  "R2_ACCESS_KEY_ID",
+  "R2_SECRET_ACCESS_KEY",
+  "R2_BUCKET_NAME",
+  "R2_ENDPOINT",
+  "R2_PUBLIC_URL",
+] as const;
+const r2 = Object.fromEntries(R2_VARS.map((name) => [name, (process.env[name] ?? "").trim()])) as Record<
+  (typeof R2_VARS)[number],
+  string
+>;
+const imagesEnabled = R2_VARS.some((name) => r2[name]);
+if (imagesEnabled) {
+  const missing = R2_VARS.filter((name) => !r2[name]);
+  if (missing.length > 0) fail(`Faltan variables de entorno de Cloudflare R2: ${missing.join(", ")}`);
+  if (!/^https:\/\/[^/?#]+\/?$/.test(r2.R2_ENDPOINT)) {
+    fail("R2_ENDPOINT debe ser https://<ACCOUNT_ID>.r2.cloudflarestorage.com, sin el nombre del bucket");
+  }
+  if (!r2.R2_ENDPOINT.toLowerCase().startsWith(`https://${r2.R2_ACCOUNT_ID.toLowerCase()}.`)) {
+    fail("R2_ENDPOINT no corresponde a R2_ACCOUNT_ID");
+  }
+  if (!/^https:\/\/[^/?#]+(\/[^?#]*)?$/.test(r2.R2_PUBLIC_URL)) fail("R2_PUBLIC_URL debe ser una URL https");
+} else if ((process.env.KNOWLEDGE_IMAGES_BUCKET ?? "").trim()) {
+  fail("KNOWLEDGE_IMAGES_BUCKET (S3) ya no se usa: define las variables R2_* de Cloudflare R2");
 }
 const imagesPrefix = (process.env.KNOWLEDGE_IMAGES_PREFIX ?? "knowledge/").trim().replace(/^\/+/, "");
 if (imagesPrefix.includes("..")) fail("KNOWLEDGE_IMAGES_PREFIX inválido");
@@ -46,14 +59,15 @@ export const config = {
   host: process.env.HOST ?? "0.0.0.0",
   authTokens: process.env.MCP_AUTH_TOKENS ?? "",
   images: {
-    bucket: imagesBucket,
-    region: (process.env.KNOWLEDGE_IMAGES_REGION || process.env.AWS_REGION || "us-east-1").trim(),
-    publicUrl: imagesPublicUrl,
+    enabled: imagesEnabled,
+    bucket: r2.R2_BUCKET_NAME,
+    endpoint: r2.R2_ENDPOINT,
+    publicUrl: r2.R2_PUBLIC_URL.replace(/\/+$/, ""),
     // Siempre termina en "/" (o vacío = raíz del bucket).
     prefix: imagesPrefix && !imagesPrefix.endsWith("/") ? `${imagesPrefix}/` : imagesPrefix,
     maxBytes: imagesMaxBytes,
-    credentials: { accessKeyId: awsAccessKeyId, secretAccessKey: awsSecretAccessKey },
+    credentials: { accessKeyId: r2.R2_ACCESS_KEY_ID, secretAccessKey: r2.R2_SECRET_ACCESS_KEY },
   },
   // Una imagen en base64 ocupa ~4/3 de su tamaño; se deja margen para el resto del JSON-RPC.
-  maxBodyBytes: imagesBucket ? Math.max(1_000_000, Math.ceil(imagesMaxBytes * 1.4) + 200_000) : 1_000_000,
+  maxBodyBytes: imagesEnabled ? Math.max(1_000_000, Math.ceil(imagesMaxBytes * 1.4) + 200_000) : 1_000_000,
 } as const;

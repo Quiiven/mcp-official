@@ -5,6 +5,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { UserError, getBookIndex, getChapter, listBooks, readPage, searchBookstack } from "../bookstack/service.js";
+import { getImage, searchImages } from "../media/service.js";
 
 function asText(data: unknown) {
   return { content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }] };
@@ -32,7 +33,7 @@ async function respond(action: () => Promise<unknown>) {
 const idSchema = z.number().int().positive();
 
 export function buildMcpServer(): McpServer {
-  const server = new McpServer({ name: "bookstack-mcp", version: "0.3.0" });
+  const server = new McpServer({ name: "bookstack-mcp", version: "0.4.0" });
 
   server.registerTool(
     "search_bookstack",
@@ -110,6 +111,42 @@ export function buildMcpServer(): McpServer {
       annotations: { readOnlyHint: true },
     },
     ({ page_id, offset, max_chars }) => respond(() => readPage({ pageId: page_id, offset, maxChars: max_chars })),
+  );
+
+  server.registerTool(
+    "search_images",
+    {
+      title: "Buscar imágenes",
+      description:
+        "Busca imágenes por sus metadatos (título, descripción y etiquetas), sin abrirlas. Todas las palabras deben " +
+        "aparecer; no distingue mayúsculas ni acentos. Sin filtros devuelve las más recientes. " +
+        "public_url es la dirección para mostrar o enlazar la imagen.",
+      inputSchema: {
+        query: z.string().min(2).max(200).optional().describe("Palabras a buscar"),
+        tags: z.array(z.string().trim().min(1).max(50)).max(20).optional().describe("Etiquetas que debe tener (todas)"),
+        entity_type: z
+          .enum(["bookstack_page", "bookstack_book"])
+          .optional()
+          .describe("Tipo de contenido al que pertenece la imagen"),
+        entity_id: z.string().trim().min(1).max(100).optional().describe("ID de esa página o libro (requiere entity_type)"),
+        limit: z.number().int().min(1).max(50).optional().describe("Máximo de imágenes (por defecto 20)"),
+        offset: z.number().int().min(0).optional().describe("Desplazamiento para paginar"),
+      },
+      annotations: { readOnlyHint: true },
+    },
+    ({ entity_type, entity_id, ...input }) =>
+      respond(() => searchImages({ ...input, entityType: entity_type, entityId: entity_id })),
+  );
+
+  server.registerTool(
+    "get_image",
+    {
+      title: "Imagen",
+      description: "Devuelve los metadatos y la dirección pública de una imagen.",
+      inputSchema: { image_id: z.uuid().describe("ID de la imagen") },
+      annotations: { readOnlyHint: true },
+    },
+    ({ image_id }) => respond(() => getImage(image_id)),
   );
 
   return server;

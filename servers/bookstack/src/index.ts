@@ -7,6 +7,8 @@
  *   db.ts                     pool y transacción de solo lectura
  *   bookstack/repository.ts   consultas SQL (acceso a datos)
  *   bookstack/service.ts      lógica funcional (búsqueda, índices, paginación, enlaces)
+ *   media/repository.ts       consultas SQL de imágenes (solo READY, sin r2_key)
+ *   media/service.ts          búsqueda de imágenes por metadatos
  *   text.ts                   utilidades de texto puras (HTML a texto, acentos, fragmentos)
  *   mcp/tools.ts              herramientas MCP (validación y formato de respuesta)
  *   auth.ts                   autenticación Bearer del modo http

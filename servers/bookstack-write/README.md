@@ -4,8 +4,8 @@ Servidor MCP de **escritura** para crear y editar el contenido de BookStack guar
 Complementa a [mcp-bookstack](../bookstack), que es de solo lectura: son procesos, roles de base
 de datos y tokens independientes. Para buscar y leer se usa aquel; este solo escribe.
 
-Funciona en los mismos dos modos, **stdio** (local) y **http** (remoto), y solo accede a tres tablas:
-`qs_bookstack_books`, `qs_bookstack_chapters` y `qs_bookstack_pages`.
+Funciona en los mismos dos modos, **stdio** (local) y **http** (remoto), y solo accede a cuatro tablas:
+`qs_bookstack_books`, `qs_bookstack_chapters`, `qs_bookstack_pages` y `qs_media_assets` (metadatos de imágenes).
 
 | Herramienta | Qué hace |
 |---|---|
@@ -13,15 +13,15 @@ Funciona en los mismos dos modos, **stdio** (local) y **http** (remoto), y solo 
 | `create_chapter` / `update_chapter` | Crea un capítulo / cambia su nombre o descripción |
 | `create_page` / `update_page` | Crea una página / cambia su título, descripción o contenido |
 | `append_to_page` | Agrega contenido al final de una página |
-| `upload_image` | Sube una imagen en base64 a S3 y devuelve su URL y la etiqueta `<img>` (opcional, ver [Imágenes](#imágenes)) |
+| `upload_image` | Sube una imagen en base64 a Cloudflare R2 y devuelve su URL y la etiqueta `<img>` (opcional, ver [Imágenes](#imágenes)) |
 | `request_image_upload` | Devuelve una URL firmada para subir un archivo de imagen con `PUT`, sin pasarlo por el modelo |
 
 No hay herramientas para borrar. Al renombrar, el slug no cambia, para no romper enlaces.
 
 ## Protección
 
-1. No hay SQL libre: consultas parametrizadas sobre las tres tablas, sin `DELETE`.
-2. Rol de base de datos con `SELECT`, `INSERT` y `UPDATE` únicamente sobre las tres tablas.
+1. No hay SQL libre: consultas parametrizadas sobre esas tablas, sin `DELETE`.
+2. Rol de base de datos con `SELECT`, `INSERT` y `UPDATE` únicamente sobre esas tablas.
 3. Cada operación es una transacción: se aplica completa o no se aplica.
 4. El HTML se limpia antes de guardarlo (sin scripts, estilos, iframes ni eventos).
 5. Los libros privados y los borradores no se pueden modificar.
@@ -31,57 +31,29 @@ No hay herramientas para borrar. Al renombrar, el slug no cambia, para no romper
 
 ## Imágenes
 
-Las páginas pueden incluir imágenes guardadas en un bucket de S3, con el mismo enfoque que
-`lib/ticketUploads.js` de Quiiven_backend: cliente S3, claves
-`knowledge/AAAA-MM-DD/<uuid>/<nombre>.<ext>` y URLs firmadas con el tamaño y el tipo dentro de la firma.
-La diferencia es la lectura: una imagen de Knowledge se ve indefinidamente, así que no se sirve con
-una URL firmada (caduca) sino desde `KNOWLEDGE_IMAGES_PUBLIC_URL`.
+Las imágenes van al mismo bucket público de Cloudflare R2 que usa Quiiven_backend, con sus metadatos en
+`qs_media_assets` (contrato y puesta en marcha en `docs/imagenes-r2.md` de ese repositorio). Se leen desde
+`R2_PUBLIC_URL`, sin firma. Las herramientas devuelven `id` y `public_url`, no la clave del bucket.
 
 Flujo para el agente:
 
 1. `upload_image` (imagen en base64, hasta ~1 MB conviene) o `request_image_upload` (archivo local:
-   devuelve la URL firmada y el comando `curl` para subirlo, válido 15 minutos).
+   devuelve la URL firmada y el comando `curl` para subirlo, válido 15 minutos). Con `title`,
+   `description` y `tags` la imagen se puede encontrar después con `search_images` del servidor de lectura.
 2. Poner el `<img>` devuelto en el `html` de `create_page`, `update_page` o `append_to_page`.
 3. Al guardar, el servidor comprueba con `HeadObject` que cada imagen del bucket exista; si una subida
-   falló, la página no se guarda.
+   falló, la página no se guarda. Si todo está bien, las imágenes pasan a `READY` y quedan asociadas a la
+   página (`entity_type = bookstack_page`).
 
 Formatos: PNG, JPEG, GIF y WebP, comprobados por su contenido (no por el nombre). SVG no se admite
 porque puede llevar scripts. Las imágenes quedan **públicas** para quien tenga la URL; la URL lleva un
 UUID, así que no se puede adivinar.
 
-Configuración en AWS (una vez):
-
-- Bucket (puede ser el mismo de los tickets con otro prefijo, o uno nuevo) sin regla de ciclo de vida
-  sobre `knowledge/`: a diferencia de los adjuntos de tickets, estas imágenes no se borran.
-- Lectura pública solo del prefijo, de preferencia con CloudFront (OAC) apuntando al bucket privado;
-  `KNOWLEDGE_IMAGES_PUBLIC_URL=https://dxxxx.cloudfront.net`. Sin CloudFront, una política de bucket con
-  `s3:GetObject` para `arn:aws:s3:::BUCKET/knowledge/*` y
-  `KNOWLEDGE_IMAGES_PUBLIC_URL=https://BUCKET.s3.REGION.amazonaws.com`.
-- Usuario IAM exclusivo para este servidor, con llaves de acceso y una política limitada al prefijo
-  (`GetObject` lo necesita `HeadObject` para la verificación). El servidor corre fuera de AWS, así que
-  no usa un rol IAM: las llaves van en el `.env` como `AWS_ACCESS_KEY_ID` y `AWS_SECRET_ACCESS_KEY`, y el
-  servidor no arranca si falta alguna. No se buscan otras credenciales (perfil `~/.aws`, metadatos de EC2).
-
-  ```json
-  {
-    "Version": "2012-10-17",
-    "Statement": [{
-      "Effect": "Allow",
-      "Action": ["s3:PutObject", "s3:GetObject"],
-      "Resource": "arn:aws:s3:::BUCKET/knowledge/*"
-    }]
-  }
-  ```
-- Si se usa `request_image_upload` desde un navegador, CORS del bucket con `PUT`; con `curl` no hace falta.
-
-Variables: `KNOWLEDGE_IMAGES_BUCKET`, `KNOWLEDGE_IMAGES_REGION`, `KNOWLEDGE_IMAGES_PUBLIC_URL`,
-`KNOWLEDGE_IMAGES_PREFIX` (`knowledge/`), `KNOWLEDGE_IMAGES_MAX_MB` (10), `AWS_ACCESS_KEY_ID` y
-`AWS_SECRET_ACCESS_KEY`. Sin
-bucket, las herramientas de imágenes no aparecen. Con bucket, el límite del cuerpo HTTP sube para
-admitir la imagen en base64.
-
-Si la Suite muestra las páginas con una política CSP, `img-src` debe incluir el dominio de
-`KNOWLEDGE_IMAGES_PUBLIC_URL`.
+Variables: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_ENDPOINT` y
+`R2_PUBLIC_URL` (todas o ninguna; el servidor no arranca si falta alguna), `KNOWLEDGE_IMAGES_PREFIX`
+(`knowledge/`) y `KNOWLEDGE_IMAGES_MAX_MB` (10). Reemplazan a `KNOWLEDGE_IMAGES_BUCKET`,
+`KNOWLEDGE_IMAGES_REGION`, `KNOWLEDGE_IMAGES_PUBLIC_URL` y `AWS_*`. Las páginas que ya enlazan imágenes con la
+URL pública anterior no cambian: siguen dependiendo de ese bucket de S3.
 
 ## Consideraciones
 
@@ -94,7 +66,8 @@ Si la Suite muestra las páginas con una política CSP, `img-src` debe incluir e
 ## Base de datos
 
 Crea, como superusuario, un rol `mcp_bookstack_write` con permiso de conexión y `SELECT`, `INSERT`
-y `UPDATE` sobre las tres tablas. El script no se versiona; pídelo al equipo de Tecnología.
+y `UPDATE` sobre las tres tablas de BookStack. El script no se versiona; pídelo al equipo de Tecnología.
+Los permisos sobre `qs_media_assets` los da `sql/media/002_permisos_mcp.sql` de Quiiven_backend.
 
 ## Despliegue en un VPS
 
@@ -104,7 +77,7 @@ su Caddy publica este servidor en `/knowledge-write`.
     cd mcp-official/servers/bookstack-write/deploy
     cp .env.example .env
     openssl rand -hex 32          # tokens distintos a los del servidor de lectura
-    nano .env                     # DATABASE_URL, MCP_AUTH_TOKENS y, para imágenes, KNOWLEDGE_IMAGES_* y AWS_*
+    nano .env                     # DATABASE_URL, MCP_AUTH_TOKENS y, para imágenes, R2_*
     docker compose up -d --build
 
 Si Postgres corre en el mismo VPS fuera de Docker, aplica lo indicado en el README del servidor de

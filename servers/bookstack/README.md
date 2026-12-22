@@ -6,7 +6,8 @@ escrito en TypeScript. Funciona en dos modos:
 - **stdio** (local): Claude Code lo arranca en tu computadora.
 - **http** (remoto): corre en un servidor, protegido con token y HTTPS.
 
-Solo accede a tres tablas: `qs_bookstack_books`, `qs_bookstack_chapters` y `qs_bookstack_pages`.
+Solo accede a tres tablas, `qs_bookstack_books`, `qs_bookstack_chapters` y `qs_bookstack_pages`, y a la vista
+`v_media_assets_ready` (metadatos de imágenes).
 
 Herramientas:
 - `search_bookstack`: busca palabras en libros, capítulos y páginas (sin distinguir mayúsculas
@@ -15,17 +16,22 @@ Herramientas:
 - `get_book`: índice de un libro (capítulos y páginas, sin contenido).
 - `get_chapter`: un capítulo y sus páginas.
 - `get_page`: contenido de una página como texto, por partes si es larga.
+- `search_images`: busca imágenes por título, descripción, etiquetas o la página o libro al que pertenecen.
+- `get_image`: una imagen por su ID.
 
-Las páginas en borrador y los libros privados no se muestran. Las imágenes incrustadas
+Las herramientas de imágenes devuelven solo `id`, `public_url`, `title`, `description`, `tags`, `entity_type`,
+`entity_id` y `extra_metadata`. No abren la imagen ni muestran su clave en R2 ni URLs firmadas.
+
+Las páginas en borrador y los libros privados no se muestran, tampoco sus imágenes. Las imágenes incrustadas
 en base64 se descartan.
 
 Protección (en capas):
 1. No hay SQL libre: el cliente no puede escribir consultas, solo usar las herramientas,
-   que ejecutan consultas fijas y parametrizadas sobre las tres tablas.
+   que ejecutan consultas fijas y parametrizadas.
 2. No se expone la estructura de la base: no hay herramientas de tablas o columnas, las
    respuestas usan nombres de campo propios y los errores de la base no se devuelven
    al cliente (solo se registran en el log del servidor).
-3. Rol de base de datos con `SELECT` únicamente sobre las tres tablas.
+3. Rol de base de datos con `SELECT` únicamente sobre las tres tablas y la vista de imágenes.
 4. Cada consulta corre en una transacción `READ ONLY` que siempre se revierte, con timeout.
 
 Variable opcional `BOOKSTACK_URL` (por ejemplo `https://docs.tudominio.com`): si se define,
@@ -59,6 +65,9 @@ No abras el 3000: el MCP solo es accesible a través de Caddy.
 Crea, como superusuario, un rol `mcp_readonly` con permiso de conexión y `SELECT` únicamente
 sobre las tres tablas que usa el servidor, sin acceso a ninguna otra. El script para hacerlo no
 se versiona en este repositorio; pídelo al equipo de Tecnología.
+
+La vista de imágenes y su permiso los crea `sql/media` de Quiiven_backend. Si la vista no existe, el servidor
+lee `qs_media_assets` filtrando `status = 'READY'`, y entonces el rol necesita `SELECT` sobre esa tabla.
 
 ### 5. Configurar
 

@@ -7,6 +7,7 @@ import { cleanHtml, hasContent, slugify, uniqueSlug } from "../content.js";
 import { transaction, type Query } from "../db.js";
 import { UserError } from "../errors.js";
 import { verifyImages } from "../storage/images.js";
+import { attachToPage } from "../storage/repository.js";
 import * as repo from "./repository.js";
 
 export { UserError };
@@ -40,12 +41,11 @@ async function requirePage(query: Query, id: number) {
   return page;
 }
 
-/** Limpia el HTML y comprueba que las imágenes del bucket existan. Va fuera de la transacción (llama a S3). */
-async function requireHtml(raw: string): Promise<string> {
+/** Limpia el HTML y comprueba que las imágenes del bucket existan. Va fuera de la transacción (llama a R2). */
+async function requireHtml(raw: string) {
   const html = cleanHtml(raw);
   if (!hasContent(html)) throw new UserError("el contenido está vacío o solo tiene HTML no permitido.");
-  await verifyImages(html);
-  return html;
+  return { html, images: await verifyImages(html) };
 }
 
 /** Campos presentes en la petición; falla si no hay ninguno que cambiar. */
@@ -143,7 +143,7 @@ export async function createPage(input: NewPage) {
   if ((input.bookId === undefined) === (input.chapterId === undefined)) {
     throw new UserError("indica book_id (página suelta en el libro) o chapter_id (página en un capítulo), solo uno.");
   }
-  const html = await requireHtml(input.html);
+  const { html, images } = await requireHtml(input.html);
 
   const result = await transaction(async (query) => {
     await repo.lockForInsert(query, "page");
@@ -162,6 +162,7 @@ export async function createPage(input: NewPage) {
       sort: await repo.nextSort(query, "page", bookId, chapterId ?? 0),
     });
     await repo.incrementCount(query, bookId, "page_count");
+    await attachToPage(query, id, images);
     return {
       page_id: id,
       name: input.name,
@@ -185,7 +186,7 @@ const pageResult = (page: repo.PageRow, name = page.name) => ({
 type PageChanges = { pageId: number; name?: string; description?: string; html?: string; discardMedia?: boolean };
 
 export async function updatePage(input: PageChanges) {
-  const html = input.html === undefined ? undefined : await requireHtml(input.html);
+  const { html, images } = input.html === undefined ? { html: undefined, images: [] } : await requireHtml(input.html);
   const changes = definedFields({ name: input.name, description: input.description, html });
   const result = await transaction(async (query) => {
     const page = await requirePage(query, input.pageId);
@@ -197,6 +198,7 @@ export async function updatePage(input: PageChanges) {
       );
     }
     await repo.update(query, "page", input.pageId, changes);
+    await attachToPage(query, input.pageId, images);
     return pageResult(page, input.name);
   });
   audit("update_page", { page_id: input.pageId, fields: Object.keys(changes) });
@@ -204,10 +206,11 @@ export async function updatePage(input: PageChanges) {
 }
 
 export async function appendToPage(input: { pageId: number; html: string }) {
-  const html = await requireHtml(input.html);
+  const { html, images } = await requireHtml(input.html);
   const result = await transaction(async (query) => {
     const page = await requirePage(query, input.pageId);
     await repo.update(query, "page", input.pageId, {}, `\n${html}`);
+    await attachToPage(query, input.pageId, images);
     return pageResult(page);
   });
   audit("append_to_page", { page_id: input.pageId });
